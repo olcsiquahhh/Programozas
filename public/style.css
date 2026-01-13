@@ -1,0 +1,252 @@
+
+
+header {
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+main {
+  min-height: calc(100vh - 66px); /* footer magassag (46px) + padding (10px felül + 10px alul) */
+}
+
+
+body { 
+  font-family: "Open Sans", sans-serif;
+  height: 100%;
+  background-image: url('image/kep1.jpg'); /* kép */
+  background-repeat: no-repeat; /* ne ismétlődjön */
+  background-attachment: fixed; /* fixálás */
+  background-size: 100% 100%; /* ne ismétlődjön */
+} 
+
+
+input { font-family: Verdana, Tahoma; }
+
+#szoveg_csoport h1 {
+  margin-top: 10px; 
+}
+
+
+
+
+#szoveg_csoport {
+  position: absolute;       /* függetlenedik a navbar flexétől */
+  left: 50%;                /* vízszintesen középen */
+  top: 50%;                 /* függőlegesen a navbar közepén */
+  transform: translate(-50%, -50%); /* pontos középre igazítás */
+  
+  display: flex;
+  flex-direction: column;   /* egymás alá */
+  align-items: center;      /* vízszintesen középre */
+  text-align: center;       /* szöveg középre */
+  color: white;             /* ha kell, hogy jól látszódjon a navbar sötétjén */
+}
+
+#navbar {
+    padding: 20px;
+    background: linear-gradient(
+    to bottom, 
+    rgba(0, 0, 0, 0.541),  /* világos kék, 70% átlátszó */
+    rgba(26, 40, 236, 0.03));   /* sötét kék, 90% átlátszó */
+    position: relative;
+}
+
+#menu1_button {
+  margin-left: 1,5%;
+}
+
+#login1_user {
+  color: beige;
+  text-align: center;
+  padding: 4px;
+  margin-right: 5px;
+}
+
+
+#menu1_card {
+  margin-left: 1,5%;
+  position: fixed;
+  top: 13%;
+  width: auto;
+  z-index: 1000;
+  overflow: auto;
+  overflow-y: auto;
+  display: none;              /* alapban rejtett */
+  box-shadow: 11px 12px 21px 1px rgba(0,0,0,0.79);
+}
+
+
+
+
+ul.xmenu {list-style-type: none;
+          line-height: 150%;
+          font-family : Verdana, tahoma;
+          color:  #293C5D;
+          letter-spacing: 1px;
+          font-size: 16px;
+          padding: 0;   /* így nem tart fenn helyet a listapöttynek */ }
+          
+
+li.xmenu {  
+          margin: 1px;
+          padding: 10px;  }
+
+li.xmenu:hover{ cursor: pointer;
+                color: white;
+                background-color:#293C5D;   } 
+
+ li.xmenu img  { padding-right: 16px; }       
+
+#footer {
+    bottom: 0;
+    position: relative;
+    padding: 10px;
+    height: 46px;
+    text-align: center;
+    color: beige;
+    letter-spacing: 1px;  
+}
+
+#footer a { color: beige; text-decoration: none;}
+
+div.button  { 
+  box-sizing: border-box; float:left; display: table-cell;
+  background-repeat: no-repeat;
+  background-position: 50% 90%; 
+  background-color: #ffffcc;
+  width:  80px; height: 64px;
+  margin:  4px; padding: 3px;
+  border-radius: 3px; 
+  cursor: pointer;  
+  vertical-align: bottom;
+  border: 1px solid #D7D7D7;   
+  text-align: center; font-weight:bold; font-size:14px; } 
+
+div.button.keres    { background-image: url(images/find-32.png);  }   /* html: class="button keres"  */
+div.button.info     { background-image: url(images/info-32.png);  }
+div.button.help     { background-image: url(images/help-32.png);  }
+div.button.reload   { background-image: url(images/reload-32.png);}
+div.button.torol    { background-image: url(images/torol-32.png); }
+div.button.uj       { background-image: url(images/add-32.png);   } 
+div.button.cancel   { background-image: url(images/no-32.png);    } 
+div.button.ok       { background-image: url(images/ok-32.png);    }
+div.button.login    { background-image: url(images/useradd-32.png); } 
+div.button.logout   { background-image: url(images/userdel-32.png); }
+
+ /* --------------------------- ajax loader betöltő anim.gif ----------------- */
+ div.loader  {                   
+  display: none;              /* alapban rejtett */
+  z-index: 9998;     
+  margin: auto;
+  position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+  width: 134px;
+  height:134px;
+  border:1px solid #cecece;
+  border-radius: 3px;
+  box-shadow: 3px 3px 3px 0px rgba(190,190,190,0.75);
+}
+
+
+/*--------------------------------------------------------------
+# main_title Section
+--------------------------------------------------------------*/
+#main_title {
+    margin-left: 40px;
+    width: 100%;
+    height: 80vh;
+    background: #aec4eb;
+    letter-spacing: 1px;
+  }
+  
+  #main_title .container { padding-top: 72px;  }
+  
+  #main_title h1 {
+    margin: 0 0 10px 0;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 56px;
+    color: #0f5a97;
+  }
+  
+  #main_title h2 {
+    color: rgba(210, 250, 245, 0.986);
+    margin-bottom: 50px;
+    font-size: 24px;
+  }
+  
+  #main_title .btn-get-started {
+    font-family: "Jost", sans-serif;
+    font-weight: bold;
+    font-size: 16px;
+    display: inline-block;
+    padding: 10px 28px 11px 28px;
+    border-radius: 50px;
+    margin: 10px 0 0 0;
+    color: #2661ce;
+    background: #47b2e4;
+    cursor: pointer;
+  }
+  
+  #main_title .btn-get-started:hover { background: #209dd8; }
+
+  @media (max-width: 991px) {
+    #main_title                     { height: 100vh; text-align: center; }
+    #main_title .main_title-img     { text-align: center; }
+    #main_title .main_title-img img { width: 50%; }
+  }
+  
+  @media (max-width: 768px) {
+    #main_title h1 {  font-size: 28px;  line-height: 36px; }
+    #main_title h2 {  font-size: 18px; line-height: 24px; margin-bottom: 30px; }
+    #main_title .main_title-img img { width: 70%; }
+  }
+  
+  @media (max-width: 575px) {
+    #main_title .main_title-img img {  width: 80%; }
+    #main_title .btn-get-started { font-size: 16px; padding: 10px 24px 11px 24px; }
+  }
+
+  
+  label {
+    display: block;
+    margin-top: 3%;
+  }
+  
+  .kartya {
+    border: 1px solid #ddd;
+    padding: 18px;
+    border-radius: 8px;
+    margin-top: 18px;
+  }
+  
+  button {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+  }
+  
+  
+  @media (max-width: 576px) {
+    body {
+      padding: 5%;
+    }
+  
+    .kartya {
+      padding: 8px;
+    }
+  
+    button {
+      padding: 6px 10px;
+    }
+  }
+
+.elso {
+  margin-top: 5%;
+}

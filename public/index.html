@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+  <title>Studio 13</title>
+  <meta   charset="utf-8">
+  <meta   name="viewport" content="width=device-width, initial-scale=1">
+  <link   href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link   rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.0.3/css/dataTables.dataTables.css" />
+  <script src="https://cdn.datatables.net/2.0.3/js/dataTables.js"></script> 
+  
+  <link   href="style.css" rel="stylesheet">
+  <script src="common_studio13.js"></script>
+</head>
+
+<script type="text/javascript">
+  /*-----------------------------*/
+  $(document).ready(function() {
+ 
+  let bejelentkezett = false;
+
+  // UI frissítés
+  function updateUIBySession() {
+  $.getJSON('/session', function(response) {
+    bejelentkezett = response.bejelentkezett;
+
+    if (bejelentkezett) {
+      $("#login1_user").html(response.user.CSOPORT + ":<br><b>" + response.user.NEV + "</b>");
+      $('#menu1_button').prop('disabled', false);
+    } else {
+      $("#login1_user").html("Login: még senki...");
+      $('#menu1_button').prop('disabled', true);
+    }
+
+    // Eseménykezelő újra regisztrálása friss állapottal
+    $("li.xmenu").off('click').on('click', function () {
+      if (!bejelentkezett) {
+        alert('Előbb jelentkezz be, kérlek!');
+        return;
+      }
+
+      var id = $(this).attr("id");
+      var i = id.substring(6);
+      var tip = menü_json[i].tip;
+      var url = menü_json[i].url;
+
+      if (tip == 0) {
+        ajax_get(url, '#main1', 0, true);
+      } else if (tip == 1) {
+        window.open(url, '').focus();
+      } else if (tip == 2) {
+        window.open(url, '_blank').focus();
+      } else if (tip == 3) {
+        window.location.href = url;
+      }
+      $("#menu1_card").fadeToggle(300);
+    });
+  });
+}
+
+
+
+  // Gombok eseményei
+   // Gombok eseményei
+   $("#login1_modal_button").click(function() { login_show(); });
+
+$("#logout_direct_button").click(function () {
+  logout(updateUIBySession);
+});
+
+$("#user1_login_button").click(function () {
+  login(updateUIBySession);
+});
+
+$("#user1_logout_button").click(function () {
+  logout(updateUIBySession);
+});
+
+  $("#menu1_button").click(function() { $('#menu1_card').fadeToggle(300); });
+
+
+  $(document).keydown(function (e) {
+    if (e.keyCode === 113) {  $("#menu1_card").fadeToggle(300); }
+    if (e.keyCode === 119) {  login_show(); }
+  });
+
+  $('#menu1_ul').html(menu_generator());
+
+  updateUIBySession();
+});
+
+
+
+  
+
+  /*  menü beállítása (jogosultságok), megjelenítése (forrás: glob. json asszoc. array) */
+  function menu_get() 
+  {
+     
+  }
+
+  /* ---------- login-logout modális ablak ---------  */ 
+  function login_show() 
+  { 
+    $('#login1_modal').modal('show');
+  }
+
+  
+
+  /* --- felhasználó bejelentkezik. Neve megjelenik az id=login1_user TAG-ben --- */ 
+  function login(callback) {
+  var login_json = ajax_post("login?" + $("#user1_form").serialize(), 1);
+  if (login_json.count === 1) {
+    let str = login_json.rows[0].CSOPORT.slice(0, login_json.rows[0].CSOPORT.length - 1);
+    $("#login1_user").html(str + ":<b><br> " + login_json.rows[0].NEV);
+    $('#login1_user').prop('title', "[" + login_json.rows[0].EMAIL + "]");
+    $('#login1_modal').modal('hide');
+    mySend({ text: `Bejelentkezett: ${login_json.rows[0].NEV}!`, tip: "success", mp: 3 });
+    if (callback) callback();
+  } else {
+    mySend({ text: `Hibás felhasználónév, vagy jelszó<br>Nincs is ilyen júzer!`, tip: "danger", mp: 5 });
+  }
+}
+
+function logout(callback) {
+  myQuestion({ text: `Kijelentkezés megerősítése...? ` });
+  $("#myQuestion").on("click", ".ok", function () {
+    var session_response = ajax_post("logout", 1);
+    mySend({ text: session_response, tip: "info", mp: 3 });
+    $("#login1_user").html("Login: még senki...");
+    $('#login1_user').prop('title', "[...]");
+    $('#login1_modal').modal('hide');
+
+    // Ide jön az átirányítás a kezdőoldalra
+    window.location.href = "login.html";
+    
+
+    if (callback) callback();
+  });
+}
+async function loadUserData() {
+  const res = await fetch("/session");
+  const data = await res.json();
+  console.log(data.user)
+
+  if (data.bejelentkezett) {
+      document.getElementById("nev").innerText = data.user.NEV;
+      document.getElementById("email").innerText = data.user.EMAIL;
+      document.getElementById("om").innerText = parseInt(data.user.OM, 10);
+
+
+  } else {
+      window.location.href = "login.html"; // ha nincs bejelentkezve
+  }
+  
+
+}
+// 🔐 AZONNALI session ellenőrzés (Back gomb ellen)
+(async function checkAuthImmediately() {
+  try {
+    const res = await fetch("/session", { cache: "no-store" });
+    const data = await res.json();
+
+    if (!data || !data.bejelentkezett) {
+      window.location.replace("login.html");
+    }
+  } catch (e) {
+    window.location.replace("login.html");
+  }
+})();
+
+
+app.get("/api/me", (req, res) => {
+  if (!req.session || !req.session.CSOPORT) {
+    return res.json({ loggedIn: false });
+  }
+
+  res.json({
+    loggedIn: true,
+    role: req.session.CSOPORT,
+    name: req.session.NEV
+  });
+});
+
+</script>
+
+<body>
+ <!-- -------------------------- F E J L É C  é s  M E N Ü ----------------------------------------- -->
+ <nav id="navbar" class="navbar navbar-expand-sm fixed-top">
+  <button id="menu1_button" type="button" class="btn btn-outline-secondary bi bi-list dropdown-toggle" title="katt: menü (F2)"></button>
+
+  <!-- Szöveg csoport -->
+  <div id="szoveg_csoport">
+    <h1>Üdvözöljük az oldalon</h1>
+    <p>SZ2 Project</p>
+  </div>
+
+  <div class="input-group mx-auto"></div>
+
+  <span id="login1_user" class="navbar-text" title="no login">Login: Még senki....</span>
+<button id="login1_modal_button" type="button" class="btn btn...secondary bi bi-person-fill" title="katt: login (F8)"></button>
+<button id="logout_direct_button" type="button" class="btn btn-outline-light ms-2">Kijelentkezés</button>
+</nav>
+
+  <!-- -------------------------- LOGIN és LOGOUT modális -------------------------------------- -->
+  <div class="modal fade" id="login1_modal" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" style="opacity: 0.9;">
+      <div class="modal-content">
+        <div class="modal-header bg-secondary text-white">
+          <h3 class="modal-title">Bejelentkezés / Kijelentkezés</h3>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+            <form id="user1_form">
+              <div class="mb-3" >
+                <label for="user1_login_field" class="form-label">Felhasználó / email cím:</label>
+                <input type="email" class="form-control" id="user1_login_field" name="user1_login_field" placeholder="usernév" value="Könye Attila">
+              </div>
+              <div class="mb-3">
+                <label for="user1_passwd_field" class="form-label">Jelszó:</label>
+                <input type="password" class="form-control" id="user1_passwd_field" name="user1_passwd_field" placeholder="Jelszó" value="aaaa">
+              </div>
+            </form>
+        </div>
+        <div class="modal-footer">  
+            <div id="user1_login_button"  class="button login">Login</div>
+            <div id="user1_logout_button" class="button logout" >Logout</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+   <!-- -------------------------- M E N Ü  card  -------------------------------------- -->
+   <div class="card" id="menu1_card">
+    <div class="card-header"><h3>Menü</h3></div>
+    <div class="card-body">
+      <ul class="xmenu" id="menu1_ul">  <!-- menu_generator() tölti fel! -->  </ul> 
+    </div>
+    <div class="card-footer"><i>© Sz2 Projekt</i></div>
+  </div>
+
+  <!-- --------------------------M A I N ( a j a x !)  ---------------------------------- -->
+  <main id="main1" class="main container-fluid py-4" >
+    <div class="row align-items-center" >
+      
+      <div class="elso"><!-- Bal oldali szöveges rész -->
+      <div class="col-md-6 text-start">
+        <h1 class="display-4 fw-bold mb-4 text-success">
+          Az SZ2 Projekt kezdőlapjára érkezett
+        </h1>
+        <p class="lead mb-4">
+          Az iskolai tanárok, diákok és vezetőség részére készült bejelentkeztető oldal. <br> 
+          Kérjük, jelentkezzen be a jobb-fenti gomb segítségével, hogy elérje a menüpont további felületeit.
+
+          
+        </p>
+      </div>
+      
+      
+ 
+</div>
+      </div>
+  </main>
+
+  <!-- ------------------------------  F O O T E R  ----------------------------------------- -->
+  <footer id="footer" class="container-fluid bg-dark">
+       <p>
+        | © <a href="https://www.csany-zeg.hu/" target="_blank">Csány László Technikum - 2025</a>
+        | <a href="https://bootstrapmade.com/demo/Arsha/" target="_blank">Arsha</a>  
+        | <a href="https://www.w3schools.com/bootstrap5/" target="_blank">Bootstrap w3</a>
+        | <a href="https://getbootstrap.com/" target="_blank">Bootstrap</a>
+        |   
+      </p>
+  </footer>
+
+  <div class="loader" id="loader1"><img src="" alt="loader"/></div>      <!-- ajax loader -->
+</body>
+</html>
+
+

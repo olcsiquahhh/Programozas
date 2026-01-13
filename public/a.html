@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keresés és Felhasználói névjegy</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <style>
+    .card {
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .card-header {
+      background: linear-gradient(135deg, #007bff, #00b4d8);
+      color: white;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+      padding: 1rem;
+    }
+    .list-group-item {
+      font-size: 1.1rem;
+    }
+  </style>
+</head>
+<body class="container mt-5">
+
+  <h2>Keresés adatmező alapján</h2>
+
+  <div class="row mb-3">
+    <div class="col-md-3">
+      <select id="search-field" class="form-select">
+        <option value="NEV">Név</option>
+        <option value="OM">OM</option>
+        <option value="CSOPORT">Csoport</option>
+      </select>
+    </div>
+    <div class="col-md-6">
+      <input type="search" id="search-input" class="form-control" placeholder="Írd be a keresett értéket...">
+    </div>
+  </div>
+
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>OM</th>
+        <th>Név</th>
+        <th>Email</th>
+        <th>Csoport</th>
+      </tr>
+    </thead>
+    <tbody id="D2">
+      <!-- Dinamikus tartalom -->
+    </tbody>
+  </table>
+
+  <!-- Modal -->
+  <div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content card">
+        <div class="card-header">Felhasználó adatai</div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item"><strong>OM:</strong> <span id="modal-om"></span></li>
+          <li class="list-group-item"><strong>Név:</strong> <span id="modal-nev"></span></li>
+          <li class="list-group-item"><strong>Email:</strong> <span id="modal-email"></span></li>
+          <li class="list-group-item"><strong>Csoport:</strong> <span id="modal-csoport"></span></li>
+        </ul>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Bezárás</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="text/javascript">
+
+function ajax_post(urlsor, tipus) {
+  let s = null;
+
+  $.ajax({
+    url: urlsor,
+    type: "post",
+    async: false,
+    cache: false,
+    dataType: tipus === 0 ? 'html' : 'json',
+
+    success: function (data, textStatus, jqXHR) {
+      // 🔐 ha a backend loginra dobott
+      if (jqXHR.responseURL && jqXHR.responseURL.includes('login.html')) {
+        window.location.replace('/login.html');
+        return;
+      }
+      s = data;
+    },
+
+    error: function (jqXHR) {
+      // 🔐 ha nincs session / redirect / 401
+      if (jqXHR.status === 401 || jqXHR.status === 403) {
+        window.location.replace('/login.html');
+        return;
+      }
+      console.error(jqXHR.responseText);
+    }
+  });
+
+  return s;
+}
+
+
+    function showModal(nev, email, om, csoport) {
+      // Fordítás magyarra
+      if (csoport.toLowerCase() === "teachers") csoport = "Tanár";
+      else if (csoport.toLowerCase() === "student") csoport = "Diák";
+
+      $("#modal-om").text(om);
+      $("#modal-nev").text(nev);
+      $("#modal-email").text(email);
+      $("#modal-csoport").text(csoport);
+
+      var modal = new bootstrap.Modal(document.getElementById('userModal'));
+      modal.show();
+    }
+
+    $(document).ready(function () {
+      let r_json = ajax_post("/asd", 1);
+
+        if (!r_json || !r_json.rows) {
+          console.warn("Nincs adat vagy nincs jogosultság");
+         return;
+        }
+
+
+      function frissitTabla(keresoSzoveg, mezoNev) {
+        let s = "";
+        keresoSzoveg = keresoSzoveg.toLowerCase().trim();
+
+        for (let i = 0; i < r_json.rows.length; ++i) {
+          const ertek = r_json.rows[i][mezoNev].toString().toLowerCase();
+          if (ertek.includes(keresoSzoveg)) {
+            s += `<tr style="cursor:pointer" onclick="showModal('${r_json.rows[i].NEV}', '${r_json.rows[i].EMAIL}', '${r_json.rows[i].OM}', '${r_json.rows[i].CSOPORT}')">
+                    <td>${r_json.rows[i].OM}</td>
+                    <td>${r_json.rows[i].NEV}</td>
+                    <td>${r_json.rows[i].EMAIL}</td>
+                    <td>${r_json.rows[i].CSOPORT || "N/A"}</td>
+                 </tr>`;
+          }
+        }
+
+        $("#D2").html(s || "<tr><td colspan='4'>Nincs találat</td></tr>");
+      }
+
+      // Kezdetben minden adat
+      frissitTabla("", "NEV");
+
+      // Esemény: keresőmező vagy mezőváltás
+      $("#search-input, #search-field").on("input change", function () {
+        let keresettSzoveg = $("#search-input").val();
+        let keresettMezo = $("#search-field").val();
+        frissitTabla(keresettSzoveg, keresettMezo);
+      });
+
+    });
+
+  </script>
+</body>
+</html>

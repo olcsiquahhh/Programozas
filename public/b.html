@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Iskolai kilépő generátor</title>
+
+  <!-- jsPDF és html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+
+    .kartya {
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 10px 0;
+      width: fit-content;
+    }
+    button {
+      margin-top: 10px;
+      padding: 8px 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Iskolai kilépő generátor</h1>
+  <p>Válaszd ki a tanárt, az okot és a napot, majd generálj egy PDF-kikérőt.</p>
+
+  <div class="kartya">
+    <label>Tanár
+      <select id="tanarSelect">
+        <option value="">-- betöltés --</option>
+      </select>
+    </label>
+
+    <label>Ok
+      <select id="okSelect">
+        <option value="">-- válassz --</option>
+        <option value="Orvosi">Orvosi</option>
+        <option value="Személyes">Személyes ok</option>
+        <option value="Egyéb">Egyéb (szöveg alatt megadható)</option>
+      </select>
+    </label>
+
+    <label>Részletek (ha kell)
+      <input id="reszletek" type="text" placeholder="pl. fogorvosi időpont 10:30" style="width:100%"/>
+    </label>
+
+    <label>Melyik napra?
+      <input id="datum" type="date"/>
+    </label>
+
+    <label>Aláíró (kihez kerül elfogadásra)
+      <input id="kuldoNev" type="text" placeholder="Diák vagy szülő neve"/>
+    </label>
+
+    <button id="betoltBtn">Tanárok betöltése a szerverről</button>
+    <button id="letoltBtn">PDF generálása és letöltése</button>
+  </div>
+  
+  <h2>Kikérő előnézet</h2>
+  <div id="preview" class="kartya">
+    <div id="kilepoDokumentum" style="width:700px;padding:18px; background:white;">
+      <h2 style="text-align:center">Kikérő (iskolai)</h2>
+      <p><strong>Tanár:</strong> <span id="prTanar">--</span></p>
+      <p><strong>Nap:</strong> <span id="prDatum">--</span></p>
+      <p><strong>Ok:</strong> <span id="prOk">--</span></p>
+      <p><strong>Részletek:</strong> <span id="prReszletek">--</span></p>
+      <p><strong>Aláíró:</strong> <span id="prKuldo">--</span></p>
+    </div>
+  </div>
+
+  <script>
+    // TANÁROK BETÖLTÉSE
+    document.getElementById("betoltBtn").addEventListener("click", async () => {
+  try {
+    const res = await fetch("/api/tanarok");
+
+    // 🔐 védelem – ELŐBB ellenőrzünk
+    if (!res.ok) {
+      if (res.status === 401) {
+        alert("Lejárt a munkamenet, kérlek jelentkezz be újra!");
+        window.location.href = "/login.html";
+        return;
+      }
+
+      alert("Szerver hiba történt");
+      return;
+    }
+
+    // ✅ CSAK ITT JSON!
+    const data = await res.json();
+
+    // extra védelem
+    if (!data.rows || !Array.isArray(data.rows)) {
+      alert("Nincs adat vagy nincs jogosultság");
+      return;
+    }
+
+    const tanarok = data.rows;
+    const select = document.getElementById("tanarSelect");
+
+    select.innerHTML = `<option value="">-- válassz --</option>`;
+
+    tanarok.forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t.nev;
+      opt.textContent = t.nev;
+      opt.dataset.id = t.id;
+      select.appendChild(opt);
+    });
+
+  } catch (e) {
+    alert("Nem sikerült betölteni a tanárokat");
+    console.error(e);
+  }
+});
+
+
+    // ELŐNÉZET FRISSÍTÉSE
+    const elems = ["tanarSelect", "okSelect", "reszletek", "datum", "kuldoNev"];
+    elems.forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        document.getElementById("prTanar").innerText = document.getElementById("tanarSelect").value || "--";
+        document.getElementById("prOk").innerText = document.getElementById("okSelect").value || "--";
+        document.getElementById("prDatum").innerText = document.getElementById("datum").value || "--";
+        document.getElementById("prReszletek").innerText = document.getElementById("reszletek").value || "--";
+        document.getElementById("prKuldo").innerText = document.getElementById("kuldoNev").value || "--";
+      });
+    });
+    
+    // PDF GENERÁLÁS (html2canvas)
+    document.getElementById("letoltBtn").addEventListener("click", async () => {
+  const tanar = document.getElementById("tanarSelect").value;
+  const datum = document.getElementById("datum").value;
+  const ok = document.getElementById("okSelect").value;
+  const kuldo = document.getElementById("kuldoNev").value;
+
+  // Ellenőrzés: ha nincs kiválasztva tanár, dátum vagy ok, figyelmeztet
+  if (!tanar || !datum || !ok || !kuldo) {
+    alert("Kérlek, válassz ki egy tanárt, adj meg egy dátumot , okot és az kuldő nevét is!");
+    return; // kilép, nem generál PDF-et
+  }
+
+  const { jsPDF } = window.jspdf;
+  const elem = document.getElementById("kilepoDokumentum");
+
+  await html2canvas(elem, {
+    scale: 2,
+    useCORS: true,
+    logging: false
+  }).then(canvas => {
+    const imgData = canvas.toDataURL("image/png");
+    const pdf = new jsPDF("p", "mm", "a4");
+    const width = pdf.internal.pageSize.getWidth();
+    const height = canvas.height * width / canvas.width;
+    pdf.addImage(imgData, "PNG", 0, 0, width, height);
+    pdf.save("Kikérő.pdf");
+    
+  });
+});
+
+  </script>
+</body>
+</html>
